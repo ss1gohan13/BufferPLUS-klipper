@@ -1,3 +1,5 @@
+# DO NOT USE. NOT READY. FIRMWARE RECOMPILING PLANS IN FUTURE
+
 # Klipper Configuration for Mellow LLL Buffer Plus
 
 Complete Klipper configuration for the Mellow LLL Filament Plus Buffer with automatic filament feeding and buffer management.
