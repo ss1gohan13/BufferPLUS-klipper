@@ -460,6 +460,306 @@ Special thanks to:
 - [Arksine](https://github.com/Arksine) for Katapult bootloader
 - [Klipper](https://github.com/Klipper3d/klipper) team
 
-## License
 
-MIT License - Feel free to use and modify!
+
+
+
+
+
+
+# ADD MDM Module Clog Detection
+Feature Introduction
+The FLY-LLL PLUS Buffer can be used in conjunction with the FLY-MDM Filament Runout/Clog Sensor to achieve real-time monitoring and automatic handling of extruder clog conditions.
+
+Core Features
+Clog Detection: The MDM module monitors the buffer's filament status to detect clogs.
+Unified Runout/Clog Handling: Filament runout detection is also handled by the MDM module, with signals sent via the buffer.
+Important Note: When using the MDM module, all filament runout/clog detection signals are sent to the mainboard via the buffer. The mainboard cannot distinguish whether the signal originates from a runout or a clog.
+
+Firmware Requirements
+The buffer firmware version must be V1.1.5 or higher.
+Hardware Wiring
+1. MDM Module to Buffer Connection
+The MDM module communicates directly with the buffer to detect clog status:
+
+![Calage MDM sur LLL Plus (flasher lll Plus avant](lllplus-mdm-wiring-clog.webp)
+
+
+MDM Module to Buffer Connection Diagram
+2. Buffer to Mainboard Connection
+The mainboard sends signals to the buffer.
+
+Buffer Signal Forwarding Wiring Diagram
+3. Buffer Filament Runout Detection Wiring
+The buffer's filament runout detection must be connected to the mainboard; otherwise, it will not function properly.
+
+
+Specific Connection Method:
+
+Buffer Pin	Function Description	Connection Suggestion
+STEP	Extruder Stepper Signal Monitoring	Connect to a free PWM, RGB, or 12864 interface on the mainboard.
+DIR	Extruder Direction Signal Monitoring	Connect to a free limit switch interface on the mainboard.
+Tip: The servo port of a BL-Touch can also be used for STEP signal monitoring.
+
+Klipper Configuration
+Pre-configuration Preparation
+Before adding the MDM module configuration, ensure the following are correctly configured:
+
+Basic extruder configuration
+Basic buffer functionality configuration
+Note: Filament runout detection now follows the path: MDM module → Buffer → Mainboard.
+1. Buffer Monitor Configuration (for Clog Detection)
+Add the following configuration to your Klipper configuration file (e.g., printer.cfg) to monitor extruder status:
+
+ [extruder_stepper buffer_monitor]
+ extruder: extruder           # Name of the associated main extruder
+ step_pin: PE10               # Replace with the actual pin connected to buffer PA5
+ dir_pin: PD4                 # Replace with the actual pin connected to buffer PB11
+ rotation_distance: 17.472    # Replace with your extruder's actual value
+ gear_ratio: 50:10            # Replace with your extruder's actual gear ratio
+ microsteps: 16               # Replace with your extruder's actual microstep setting
+full_steps_per_rotation: 200 # Standard stepper motor is 200 steps/revolution
+
+Complete Configuration Example
+# Main Extruder Configuration
+ [extruder]
+ step_pin: PB13
+ dir_pin: PB12
+ enable_pin: !PB14
+ microsteps: 16
+ rotation_distance: 17.472
+ gear_ratio: 50:10
+ nozzle_diameter: 0.4
+ filament_diameter: 1.75
+ heater_pin: PA1
+ sensor_type: ATC Semitec 104GT-2
+ sensor_pin: PC1
+ control: pid
+ pid_Kp: 21.527
+ pid_Ki: 1.063
+ pid_Kd: 108.982
+ min_temp: 0
+ max_temp: 280
+
+[extruder_stepper buffer_monitor]
+extruder: extruder
+step_pin: PE10      # Connected to buffer PA5
+dir_pin: PD4        # Connected to buffer PB11
+rotation_distance: 17.472
+gear_ratio: 50:10
+microsteps: 16
+full_steps_per_rotation: 200
+
+[filament_switch_sensor Material_breakage_detection]
+pause_on_runout: true
+switch_pin: ^PA0   # Please replace with the pin you actually use
+runout_gcode:
+    PAUSE
+    RESPOND MSG="Filament runout detected, print paused"
+insert_gcode:
+    RESPOND MSG="Filament inserted, preparing to resume print"
+event_delay: 2.0    # Event trigger delay (seconds)
+pause_delay: 2.0     # Pause command delay (seconds)
+debounce_delay: 2.0  # Debounce delay (seconds)
+
+Buffer Configuration
+Important Notes
+If the extruder configuration does not have gear_ratio, change both Driver Gear Number and Driven Gear Number to 1.
+Stepper Parameter Calculator
+200
+Steps per motor revolution
+16
+Driver microstepping
+22
+Travel distance per revolution (mm)
+1
+Driver gear teeth count
+1
+Driven gear teeth count
+145,455
+Pulses per mm (step/mm)
+Parameter Description
+Function Description	Configuration Command (Please input in the serial tool)	Default Value	Unit	Remarks
+View all current parameters	
+info
+-	-	Send the command to read all current configurations.
+Set motor pulse count	
+steps 145.455
+916	-	Set the number of pulses required for the motor to move per millimeter.
+Set encoder detection distance	
+encoder 1.73
+1.73	mm	Set the filament movement distance represented by each encoder signal.
+Set operation timeout	
+timeout 60000
+60000	ms	Set the automatic stop time when no trigger is detected to prevent continuous extrusion.
+Set error scaling factor	
+scale 2.0
+2.0	-	Allowable Error = encoder value X scale value.
+Example: 1.73 * 2.0 = 3.46 mm
+Set speed control command	
+speed 260
+260	mm	Set the buffer running speed, maximum 600 (rpm). Firmware needs to be updated to V1.1.1.
+Operation Notes:
+
+Command Format: In the "Configuration Command" column of the table above, the entire line of command (e.g., steps 916) is the content that needs to be entered in full.
+Sending Method: After entering the command in the send area of the serial assistant, click the Send button.
+Automatic Save: After the command is sent successfully, the parameters take effect immediately and are saved automatically. No additional save operation is required.
+Confirm Configuration: After modifying any parameter, you can send the info command to query all current parameters to verify if the configuration is correct.
+Important Notes
+After remembering the set parameters, you can configure the buffer via the link below.
+Buffer Configuration
+Functionality Testing
+1. Connection Test
+Complete the connection between the MDM module and the buffer.
+Complete the signal wire connection between the buffer and the mainboard.
+Verify all connections are secure.
+2. Full Process Test
+Start a test print.
+Simulate a clog condition (operate with care).
+Observe:
+Whether the MDM module detects the issue.
+Whether the buffer forwards the signal.
+Whether the mainboard receives the signal.
+
+
+
+
+# pinOUT
+
+## LLL PLus
+
+![pinout LLL](lll-plus-pinout.avif)
+				引脚：
+				HALL1 --> PB2 (光感3)
+				HALL2 --> PB3 (光感2)
+				HALL3 --> PB4 (光感1)
+				ENDSTOP_3 --> PB7(耗材开关)
+				KEY1 --> PB13(后退)	
+				KEY2 --> PB12(前进)
+
+
+     +12/24V    ==
+     GND        ==
+     PB15       == FIL SWITCH
+     PB14       == FIL MOTION
+
+
+                == 5V
+                == GND
+                == PA4
+                == PA5                                           GND == --|- ENDSTOP1
+                == PB10           (entrée signal avance) FEEDING PB5 == --|
+                == PB11           
+                                                                     == --|
+                == GND                                               ==   |- ENDCODE2
+                == PA2                                               == --|
+                == PA3
+                                                           GND       == --|- ENDSTOP2
+ENDSTOP3  -|--  ==         (entrée signal retrait) RETRACT PB6       == --|
+           |--  ==                                                 
+                                                                     == --|
+                                                                     ==   |- ENDCODE1
+                                                                     == --|
+
+
+## MDM
+ 
+![wiring MDM](wiring-MDM.webp)
+
+![wiring MDM 2t](wiring-MDM2.webp)
+
+
+# WIRING
+
+ SV08                     LLL PLUS             MDM                 AFC bypass
+
+ USB       ====KLIPPER==== USB C
+ 
+ +24V Sv08 =============== 12/24V
+ GND SV08  =============== GND
+                           PB15
+                           PB14
+
+                           5V    =============== + + 5V
+                           GND   =============== - GND
+                           PA4   =============== D
+                           PA5                               
+                           PB10  =============== S
+                           PB11  
+                           GND   ===================================
+                           PA2   =================================== Signal bypass
+                           PA3
+ 
+
+
+
+
+# Modification Klipper module BufferStepper
+
+Un module klipper existant à été trouvé.
+
+Etant donné que le module était codé pour fonctionner uniquement avec un module EBb (mcu appelé EBB), je l'ai modifié (avecl'aide de claude) pour matcher avec n'importe quel MCU.
+
+copier/ coller le module buffer_stepper.py dans le dossier klipper/klippy/extras et ajouter le code suivant dans les fichiers de config klipper : 
+
+ 
+# https://github.com/river29/Mellow-LLLBufferPLUS-klipper/blob/add-MDM-Module-Clog-Detection/printer_data/config/mellow-plus.cfg
+
+
+# https://mellow.klipper.cn/en/docs/ProductDoc/ExtensionBoard/fly-buffer-plus/wiring-configuration/mdm-module-integration
+
+#####################################################################
+#                  Mellow LLL Filament Plus Buffer
+#####################################################################
+
+[mcu LLL_PLUS]
+serial: /dev/serial/by-id/usb-Klipper_stm32f072xb_30003A000D53575438363820-if00
+restart_method: command
+
+
+
+# [temperature_sensor LLL_PLUS_Temp]
+# sensor_type: temperature_mcu
+# sensor_mcu: LLL_PLUS
+
+[duplicate_pin_override]
+pins: LLL_PLUS:temperature_mcu
+#   A comma separated list of pins that may be used multiple times in
+#   a config file without normal error checks. This parameter must be
+#   provided.
+
+
+[temperature_sensor LLL_PLUS_Temp]
+sensor_type: temperature_mcu
+sensor_mcu: LLL_PLUS
+
+
+[buffer_stepper filament_buffer]
+#   the Buffer stepper requires to using an seperate mcu from normal printer kinematics and extruder.
+#   Currently the mcu has to be named as "LLL_PLUS"
+#   Gcode Command: "Buffer_STEPPER STEPPER=filament_buffer MOVE=10"
+mcu_name: LLL_PLUS        # ← nom du MCU déclaré dans [mcu LLL_PLUS]
+step_pin: LLL_PLUS: PA9
+dir_pin: !LLL_PLUS: PA8
+enable_pin: !LLL_PLUS :PA10
+microsteps: 16
+rotation_distance: 40
+velocity: 200
+accel: 5000
+#   refer to Manual Stepper settings. Default values are the same.
+push_length: 35
+#push length when endstop triggered
+full_steps_per_rotation:932  #set to 400 for 0.9 degree stepper, 932 for H2 extruder
+endstop_pin: !LLL_PLUS: PB6
+#   The pin which use to trigger the stepper
+#   This parameter must be provided
+
+
+[tmc2209 buffer_stepper filament_buffer]
+uart_pin: LLL_PLUS: PA13
+interpolate: True
+run_current: 0.40
+hold_current: 0.001
+sense_resistor: 0.110
+stealthchop_threshold: 500
+
